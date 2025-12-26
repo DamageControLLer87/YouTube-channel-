@@ -1,0 +1,96 @@
+# Architecture Overview
+
+This diagram shows a high-level architecture for a typical modern web application: clients -> CDN/Edge -> load balancer -> API gateway -> web/app servers -> supporting services (DB, cache, message queue, object storage) with CI/CD and observability.
+
+```mermaid
+flowchart LR
+  %% Clients & Edge
+  subgraph Clients["Clients"]
+    User[User / Client]
+    Mobile[Mobile App]
+    Browser[Browser]
+  end
+
+  CDN[CDN / Edge] --> LB[Load Balancer]
+  User -->|HTTP/HTTPS| CDN
+  Mobile -->|API| CDN
+  Browser -->|Static| CDN
+
+  %% Ingress & App tier
+  LB --> AGW[API Gateway / Reverse Proxy]
+  AGW --> Web[Web Servers / Static Hosting]
+  AGW --> App[Application Servers / Microservices]
+
+  %% Core services
+  App -->|auth| Auth[Auth Service (OAuth / JWT)]
+  App -->|read/write| DB[(Primary DB — PostgreSQL)]
+  App -->|cache| Cache[Redis Cache]
+  App -->|async| MQ[Message Queue (Kafka / RabbitMQ)]
+  App --> Storage[Object Storage (S3)]
+
+  %% Background processing
+  MQ --> Worker[Background Workers / Batch Jobs]
+  Worker --> DB
+  Worker --> Storage
+
+  %% CI/CD
+  subgraph CI_CD["CI / CD"]
+    Repo[Git Repository]
+    CI[CI Pipeline]
+    CD[CD Pipeline]
+  end
+  Repo --> CI --> CD --> LB
+
+  %% Observability
+  subgraph Observability["Observability & Ops"]
+    Metrics[Metrics (Prometheus)]
+    Traces[Tracing (Jaeger/OpenTelemetry)]
+    Logs[Logs (ELK / EFK)]
+    Grafana[Dashboard (Grafana)]
+    Kibana[Kibana]
+    Alerts[Alerting (PagerDuty / Slack)]
+  end
+  App --> Metrics
+  App --> Traces
+  App --> Logs
+  Worker --> Logs
+  Metrics --> Grafana --> Alerts
+  Traces --> Grafana
+  Logs --> Kibana --> Alerts
+
+  %% External integrations
+  subgraph External["External Services"]
+    Payment[Payment Gateway]
+    Email[Email Provider]
+    SMS[SMS Provider]
+  end
+  App -->|3rd-party| Payment
+  App --> Email
+  App --> SMS
+
+  %% Styling for emphasis
+  style DB fill:#ffe6f2,stroke:#333,stroke-width:1px
+  style Cache fill:#fff2cc,stroke:#333,stroke-width:1px
+  style MQ fill:#e6ffff,stroke:#333,stroke-width:1px
+  style Storage fill:#e8f5e9,stroke:#333,stroke-width:1px
+  style CI_CD fill:#f3e5f5,stroke:#333,stroke-width:1px
+  style Observability fill:#f1f8e9,stroke:#333,stroke-width:1px
+```
+
+Legend
+- CDN: Content Delivery Network for caching static assets at the edge
+- LB: Load balancer distributing traffic to the application tier
+- AGW: API Gateway / reverse proxy for routing, rate-limiting, auth
+- App: Application servers (monolith or microservices)
+- DB, Cache, MQ, Storage: core managed services
+- Worker: background job processors consuming the message queue
+- CI/CD: repo -> CI -> CD deploying to infrastructure
+- Observability: metrics, traces, logs and alerting for SRE
+
+Rendering tips
+- GitHub supports Mermaid in Markdown (may require enabling in some views). If rendering doesn't work in your viewer, paste the Mermaid block into the live editor at https://mermaid.live to preview and export as PNG/SVG.
+- To customize, edit node names, add/remove subgraphs, or change styling colors.
+
+What I did and what's next
+- I created a ready-to-use Markdown file with a clear, editable Mermaid diagram representing a common cloud-native architecture.
+- Next you might tell me which components to rename, remove, or add (e.g., add multi-region DB, service mesh, or mobile sync) and I will update the file accordingly or generate a PNG/SVG export.
